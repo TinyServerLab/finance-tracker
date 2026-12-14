@@ -77,6 +77,20 @@ export default function SavingsPlan() {
               hint={`${fmt(plan.total_yearly_savings)} a year`} />
           </div>
 
+          {plan.next_year_monthly_expense !== null && (
+            <div className="bg-white rounded-lg shadow p-4 text-sm flex flex-wrap items-baseline justify-between gap-2">
+              <span>
+                At {pct(plan.inflation_rate)} inflation{" "}
+                <span className="text-slate-400">
+                  ({plan.inflation_source === "personal" ? "your receipts, last 12 months" : "official CPI, year on year"})
+                </span>
+                , today's spending will cost <strong className="text-rose-600">{fmt(plan.next_year_monthly_expense)}</strong> a month next year,{" "}
+                {fmt(plan.next_year_monthly_expense - plan.avg_monthly_expense)} more than now.
+              </span>
+              <Link to="/inflation" className="text-xs underline text-slate-500">See item prices</Link>
+            </div>
+          )}
+
           <Section
             title="1. Cancel subscriptions you don't use"
             subtitle={`Active subscriptions marked "rarely use" or "don't use". Saves ${fmt(plan.subscription_savings)} / month.`}

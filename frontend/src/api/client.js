@@ -84,6 +84,7 @@ export const api = {
   put: (path, body) => request(path, { method: "PUT", body }),
   del: (path) => request(path, { method: "DELETE" }),
   raw: (path) => request(path, { raw: true }),
+  upload: (path, formData) => request(path, { method: "POST", body: formData, isForm: true }),
 };
 
 export const authApi = {

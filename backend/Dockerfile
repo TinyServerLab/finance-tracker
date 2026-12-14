@@ -13,8 +13,10 @@ FROM python:3.12-slim-bookworm AS backend
 
 # libpq5 only (no build toolchain) — psycopg[binary] ships its own wheel,
 # keeps the final image small and avoids a compiler on the Pi's image.
+# tesseract-ocr + poppler-utils: the offline receipt reader (OCR_ENGINE=tesseract)
+# and PDF text extraction for the local readers (~40 MB).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libpq5 curl \
+    && apt-get install -y --no-install-recommends libpq5 curl tesseract-ocr tesseract-ocr-eng poppler-utils \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

@@ -4,6 +4,7 @@ from sqlalchemy import (
     Column, Integer, String, Boolean, Numeric, Date, DateTime, Text,
     ForeignKey, Enum, func,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -175,3 +176,61 @@ class SpendingCap(Base):
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
     category = relationship("Category")
+
+
+class Product(Base):
+    """A distinct thing bought ("Amul Taaza Toned Milk"), so prices from
+    different receipts and stores line up. Household-wide."""
+    __tablename__ = "products"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(150), nullable=False)  # unique on lower(name)
+    base_unit = Column(String(2), nullable=False)  # g | ml | pc
+    product_group = Column(String(50), nullable=False, default="Other")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
+class Receipt(Base):
+    """A scanned bill: processing (read in the background) -> draft (waiting
+    for review) or failed -> confirmed, linked to a transaction."""
+    __tablename__ = "receipts"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    transaction_id = Column(Integer, ForeignKey("transactions.id", ondelete="SET NULL"), nullable=True, unique=True)
+    status = Column(String(10), nullable=False, default="processing")  # processing | draft | failed | confirmed
+    error = Column(Text, nullable=True)
+    merchant = Column(String(150), nullable=False, default="")
+    receipt_date = Column(Date, nullable=True)
+    total = Column(Numeric(14, 2), nullable=True)
+    tax_section = Column(String(10), nullable=True)  # 80C | 80D | 80G | HRA
+    image_path = Column(String(100), nullable=False)
+    media_type = Column(String(50), nullable=False)
+    extracted = Column(JSONB, nullable=True)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    items = relationship("ReceiptItem", back_populates="receipt", cascade="all, delete-orphan")
+
+
+class ReceiptItem(Base):
+    __tablename__ = "receipt_items"
+
+    id = Column(Integer, primary_key=True)
+    receipt_id = Column(Integer, ForeignKey("receipts.id", ondelete="CASCADE"), nullable=False)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="SET NULL"), nullable=True)
+    raw_name = Column(String(255), nullable=False)
+    quantity = Column(Numeric(10, 3), nullable=False)  # packs bought
+    pack_size = Column(Numeric(12, 3), nullable=False)  # in the product's base unit
+    line_total = Column(Numeric(14, 2), nullable=False)
+
+    receipt = relationship("Receipt", back_populates="items")
+    product = relationship("Product")
+
+
+class CpiReference(Base):
+    """Official CPI by month, entered by hand, to compare with the
+    household's own basket."""
+    __tablename__ = "cpi_reference"
+
+    month = Column(String(7), primary_key=True)  # YYYY-MM
+    value = Column(Numeric(10, 2), nullable=False)

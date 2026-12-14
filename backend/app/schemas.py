@@ -1,8 +1,8 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
+from typing import Literal, Optional
 
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
+from pydantic import BaseModel, EmailStr, ConfigDict, Field, model_validator
 
 from app.models import (
     TxnType, SourceKind, InvestmentKind,
@@ -270,3 +270,196 @@ class SavingsPlan(BaseModel):
     total_monthly_savings: Decimal
     total_yearly_savings: Decimal
     projected_savings_rate: Optional[Decimal]
+    # Next year's cost of today's average spending, at the household's own
+    # receipt-based inflation rate (or official CPI when there isn't enough
+    # receipt history yet).
+    inflation_rate: Optional[Decimal] = None
+    inflation_source: Optional[Literal["personal", "cpi"]] = None
+    next_year_monthly_expense: Optional[Decimal] = None
+
+
+# ---- Receipts (OCR) ----
+TaxSection = Literal["80C", "80D", "80G", "HRA"]
+BaseUnit = Literal["g", "ml", "pc"]
+
+
+class ReceiptCreated(BaseModel):
+    id: int
+
+
+class DraftItem(BaseModel):
+    raw_name: str
+    product_id: Optional[int] = None  # set when it matched a product seen before
+    product_name: str
+    product_group: str
+    base_unit: BaseUnit
+    pack_size: Decimal
+    quantity: Decimal
+    line_total: Decimal
+
+
+class ReceiptDraft(BaseModel):
+    id: int
+    merchant: str
+    receipt_date: Optional[date]
+    total: Optional[Decimal]
+    media_type: str
+    category_id: Optional[int]
+    items: list[DraftItem]
+    # Expenses already recorded with the same amount within a day of the
+    # receipt date and no receipt of their own: probably the same purchase.
+    possible_duplicates: list[TransactionOut]
+    known_merchants: list[str]
+    product_groups: list[str]
+
+
+class ConfirmItem(BaseModel):
+    raw_name: str = Field(min_length=1, max_length=255)
+    product_name: str = Field(min_length=1, max_length=150)
+    product_group: str = Field(default="Other", min_length=1, max_length=50)
+    base_unit: BaseUnit
+    quantity: Decimal = Field(gt=0)
+    pack_size: Decimal = Field(gt=0)
+    line_total: Decimal = Field(ge=0)
+
+
+class ReceiptConfirm(BaseModel):
+    merchant: str = Field(min_length=1, max_length=150)
+    receipt_date: date
+    tax_section: Optional[TaxSection] = None
+    # Exactly one: record a new expense, or attach to one already entered.
+    transaction: Optional[TransactionCreate] = None
+    link_transaction_id: Optional[int] = None
+    items: list[ConfirmItem] = []
+
+    @model_validator(mode="after")
+    def _one_target(self):
+        if (self.transaction is None) == (self.link_transaction_id is None):
+            raise ValueError("Give either a new transaction or link_transaction_id, not both")
+        return self
+
+
+class ReceiptUpdate(BaseModel):
+    tax_section: Optional[TaxSection] = None
+
+
+class ReceiptStatus(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    status: str  # processing | draft | failed | confirmed
+    error: Optional[str]
+
+
+class ReceiptOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    status: str
+    error: Optional[str]
+    created_at: datetime
+    transaction_id: Optional[int]
+    merchant: str
+    receipt_date: Optional[date]
+    total: Optional[Decimal]
+    tax_section: Optional[str]
+    media_type: str
+
+
+# ---- Inflation ----
+class PricePoint(BaseModel):
+    month: str
+    price: Decimal
+
+
+class ItemInflation(BaseModel):
+    product_id: int
+    name: str
+    product_group: str
+    unit: str  # kg | L | pc: prices are per this unit
+    first_price: Decimal
+    latest_price: Decimal
+    change_pct: Optional[Decimal]
+    annualised_pct: Optional[Decimal]
+    purchases: int
+    spend: Decimal
+    monthly: list[PricePoint]
+
+
+class GroupInflation(BaseModel):
+    product_group: str
+    items: int
+    spend: Decimal
+    change_pct: Optional[Decimal]
+    annualised_pct: Optional[Decimal]
+
+
+class IndexPoint(BaseModel):
+    month: str
+    personal: Optional[Decimal]  # 100 = prices at the start of the window
+    cpi: Optional[Decimal]       # official CPI rebased to the same start
+
+
+class Shrinkflation(BaseModel):
+    product_id: int
+    name: str
+    base_unit: BaseUnit
+    first_date: date
+    first_pack: Decimal
+    first_pack_price: Decimal
+    last_date: date
+    last_pack: Decimal
+    last_pack_price: Decimal
+
+
+class InflationSummary(BaseModel):
+    months: int
+    personal_rate: Optional[Decimal]  # annualised %, None until ~3 months of history
+    cpi_yoy: Optional[Decimal]
+    index: list[IndexPoint]
+    items: list[ItemInflation]
+    groups: list[GroupInflation]
+    shrinkflation: list[Shrinkflation]
+
+
+class Observation(BaseModel):
+    date: date
+    merchant: str
+    price: Decimal
+    quantity: Decimal
+    pack_size: Decimal
+    line_total: Decimal
+
+
+class ItemHistory(BaseModel):
+    product_id: int
+    name: str
+    unit: str
+    observations: list[Observation]
+
+
+class StorePrice(BaseModel):
+    merchant: str
+    price: Decimal  # median price per unit at this store
+    purchases: int
+
+
+class StoreComparison(BaseModel):
+    product_id: int
+    name: str
+    unit: str
+    stores: list[StorePrice]  # cheapest first
+    saving_pct: Decimal       # cheapest vs dearest store
+
+
+class StoreCount(BaseModel):
+    merchant: str
+    cheapest_for: int
+
+
+class StoresReport(BaseModel):
+    items: list[StoreComparison]
+    stores: list[StoreCount]
+
+
+class CpiPoint(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    month: str = Field(pattern=r"^\d{4}-(0[1-9]|1[0-2])$")
+    value: Decimal = Field(gt=0)

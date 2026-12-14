@@ -17,7 +17,9 @@ from app.models import (
 from app.schemas import (
     SavingsPlan, CategorySavingsItem, SubscriptionSavingsItem, SpendingCapIn,
 )
+from app.routers.inflation import cpi_series, personal_inflation
 from app.utils.billing import CENT
+from app.utils.inflation import yoy_pct
 
 router = APIRouter(prefix="/savings", tags=["savings"])
 
@@ -140,6 +142,14 @@ def savings_plan(
 
     category_savings = sum((i.suggested_saving for i in items), ZERO)
     total = subscription_savings + category_savings
+
+    # Applies the grocery-basket rate to all spending: a rough guide, since
+    # rent or EMIs don't move with shop prices.
+    inflation_rate, inflation_source = personal_inflation(db), "personal"
+    if inflation_rate is None:
+        inflation_rate, inflation_source = yoy_pct(cpi_series(db)), "cpi"
+    if inflation_rate is None:
+        inflation_source = None
     return SavingsPlan(
         window_start=window_start,
         window_end=window_end,
@@ -155,6 +165,9 @@ def savings_plan(
         total_monthly_savings=total,
         total_yearly_savings=total * 12,
         projected_savings_rate=_rate(avg_income, max(avg_expense - total, ZERO)),
+        inflation_rate=inflation_rate,
+        inflation_source=inflation_source,
+        next_year_monthly_expense=_q(avg_expense * (1 + inflation_rate / 100)) if inflation_rate is not None else None,
     )
 
 

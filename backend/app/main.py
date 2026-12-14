@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from app.config import settings
 from app.routers import (
     auth, categories, sources, transactions, investments, dashboard, reports,
-    subscriptions, savings,
+    subscriptions, savings, receipts, inflation,
 )
 
 app = FastAPI(title="Personal Finance Tracker", version="1.0.0")
@@ -31,6 +31,8 @@ app.include_router(dashboard.router, prefix="/api")
 app.include_router(reports.router, prefix="/api")
 app.include_router(subscriptions.router, prefix="/api")
 app.include_router(savings.router, prefix="/api")
+app.include_router(receipts.router, prefix="/api")
+app.include_router(inflation.router, prefix="/api")
 
 
 @app.get("/api/health")

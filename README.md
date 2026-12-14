@@ -123,6 +123,48 @@ docker exec -i shared-postgres psql -U finance_db_user -d finance_db \
   `subscriptions` and `spending_caps` tables, an `essential` flag on
   categories (Dining Out / Entertainment / Shopping start as
   discretionary), and a starter "Subscriptions" category.
+- `002_receipts_inflation.sql` — receipt scanning and the Inflation page:
+  `receipts`, `receipt_items`, `products` and `cpi_reference` tables.
+
+## Receipt scanning and inflation tracking
+
+- **Scan receipt** (Transactions, Receipts and Inflation pages) takes a photo
+  or PDF. It's read in the background (store, date, total and each line
+  item), then you review everything before it's saved. Nothing is recorded
+  until you do. If an expense with the same amount was already entered
+  within a day, you can attach the receipt to it instead of adding a
+  duplicate. Receipts still being read or waiting for review are listed on
+  the Receipts page.
+- **Choose the reader** with `OCR_ENGINE` in `.env` (default `auto`):
+
+  | Engine | Setup | Privacy | Accuracy / speed |
+  |---|---|---|---|
+  | `claude` | `ANTHROPIC_API_KEY` | image sent to Anthropic | best; seconds |
+  | `ollama` | the shared Ollama from `Pi5Lab/shared-infra` (see below), then `OLLAMA_URL=http://shared-ollama:11434` | stays on the Pi | good; a minute or more per receipt on a Pi 5, ~4 GB RAM while reading |
+  | `tesseract` | nothing (built into the image) | stays on the Pi | store/date/total usually right, items rough; seconds |
+
+  `auto` uses Claude if a key is set, else Ollama if `OLLAMA_URL` is set,
+  else Tesseract. E-receipt PDFs are read from their text layer by the local
+  engines, which is more reliable than OCR. Receipt files are stored in the
+  `app_uploads` volume, which the nightly `pg_dump` does **not** include.
+- **Shared Ollama.** Ollama isn't part of this repo; it runs as a shared
+  service from `Pi5Lab/shared-infra`, like Postgres and Caddy. The app expects
+  container `shared-ollama` on the external network `shared-ai`, and
+  `docker-compose.yml` joins that network, so create it before starting the
+  app (`docker network create shared-ai` if you don't run Ollama at all).
+  One-time model download: `docker exec shared-ollama ollama pull qwen2.5vl:3b`.
+- **Inflation** compares each item's price per kg / litre / piece over time
+  (so smaller packs at the same price count as a rise), builds your own
+  spend-weighted basket index, flags shrinkflation, and shows which store is
+  cheapest for items bought in more than one place. Enter official CPI
+  values by month to compare against it. The Savings Plan uses your rate (or
+  CPI) to show next year's cost of today's spending.
+- **Receipts** lists scanned bills by Indian financial year. Tag the ones
+  that support a deduction (80C, 80D, 80G, HRA) and export them as CSV at
+  filing time.
+
+Tests for the price/index maths and the receipt text parser: `cd backend && python -m pytest tests`
+(needs `pytest`).
 
 ## Backups
 

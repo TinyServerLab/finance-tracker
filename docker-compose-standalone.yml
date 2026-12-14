@@ -46,6 +46,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-finance_app}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-finance}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      # Receipt reader: auto | claude | ollama | tesseract (see .env.example).
+      OCR_ENGINE: ${OCR_ENGINE:-auto}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_URL: ${OLLAMA_URL:-}   # any Ollama server this container can reach
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5vl:3b}
       JWT_ACCESS_MINUTES: ${JWT_ACCESS_MINUTES:-30}
       JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS:-7}
       CORS_ORIGINS: ${CORS_ORIGINS:-https://finance.example.com}

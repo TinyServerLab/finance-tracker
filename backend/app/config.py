@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic import field_validator
 from pydantic_settings import BaseSettings
 
@@ -12,6 +14,13 @@ class Settings(BaseSettings):
     # URL prefix the app is served under behind a path-routing proxy, e.g.
     # "/finance" for https://apps.tinyserverlab.in/finance. Empty = site root.
     base_path: str = ""
+    # Scanned receipts are stored here (a Docker volume in production).
+    upload_dir: str = "/app/uploads"
+    # Who reads scanned receipts. "auto": Claude when ANTHROPIC_API_KEY is
+    # set, else the local Ollama model when OLLAMA_URL is set, else Tesseract.
+    ocr_engine: Literal["auto", "claude", "ollama", "tesseract"] = "auto"
+    ollama_url: str = ""
+    ollama_model: str = "qwen2.5vl:3b"
 
     @field_validator("base_path")
     @classmethod

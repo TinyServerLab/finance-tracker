@@ -5,6 +5,8 @@ import { authApi } from "../api/client.js";
 const links = [
   { to: "/", label: "Dashboard", end: true },
   { to: "/transactions", label: "Transactions" },
+  { to: "/receipts", label: "Receipts" },
+  { to: "/inflation", label: "Inflation" },
   { to: "/subscriptions", label: "Subscriptions" },
   { to: "/savings", label: "Savings Plan" },
   { to: "/categories", label: "Categories" },

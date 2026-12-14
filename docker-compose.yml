@@ -14,6 +14,11 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-finance_db_user}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@${POSTGRES_REMOTE_HOST:-shared-postgres}:5432/${POSTGRES_DB:-finance_db}
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      # Receipt reader: auto | claude | ollama | tesseract (see .env.example).
+      OCR_ENGINE: ${OCR_ENGINE:-auto}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OLLAMA_URL: ${OLLAMA_URL:-}   # http://shared-ollama:11434 for the shared Ollama
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5vl:3b}
       JWT_ACCESS_MINUTES: ${JWT_ACCESS_MINUTES:-30}
       JWT_REFRESH_DAYS: ${JWT_REFRESH_DAYS:-7}
       CORS_ORIGINS: ${CORS_ORIGINS:-https://finance.example.com}
@@ -28,6 +33,7 @@ services:
     networks:
       - shared-db    # reach shared-postgres:5432
       - shared-web   # reachable by shared-caddy as finance-app:8000
+      - shared-ai    # reach shared-ollama:11434 (receipt reading with OCR_ENGINE=ollama)
     deploy:
       resources:
         limits:
@@ -42,9 +48,13 @@ volumes:
   db_data:
   app_uploads:
 
-# Created by Pi5Lab/shared-infra (postgres and caddy stacks) — start those first.
+# Created by Pi5Lab/shared-infra (postgres, caddy and ollama stacks) — start
+# those first. Not running Ollama? Create the network once so the app still
+# starts: docker network create shared-ai
 networks:
   shared-db:
     external: true
   shared-web:
+    external: true
+  shared-ai:
     external: true

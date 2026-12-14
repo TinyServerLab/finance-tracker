@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api/client.js";
+import ScanReceiptButton from "../components/ScanReceiptButton.jsx";
 
 const emptyForm = {
   amount: "",
@@ -87,7 +88,10 @@ export default function Transactions() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-semibold">Transactions</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Transactions</h2>
+        <ScanReceiptButton onError={setError} />
+      </div>
 
       {error && <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded px-3 py-2">{error}</div>}
 

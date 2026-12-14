@@ -9,7 +9,7 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
 
-from app.models import Transaction
+from app.models import Receipt, Transaction
 
 
 def transactions_to_csv(rows: list[Transaction]) -> io.StringIO:
@@ -25,6 +25,23 @@ def transactions_to_csv(rows: list[Transaction]) -> io.StringIO:
             f"{t.amount:.2f}",
             "yes" if t.recurring else "no",
             t.note or "",
+        ])
+    buf.seek(0)
+    return buf
+
+
+def receipts_to_csv(rows: list[Receipt]) -> io.StringIO:
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["Date", "Merchant", "Tax section", "Amount", "Receipt ID", "Transaction ID"])
+    for r in rows:
+        writer.writerow([
+            r.receipt_date.isoformat() if r.receipt_date else "",
+            r.merchant,
+            r.tax_section or "",
+            f"{r.total:.2f}" if r.total is not None else "",
+            r.id,
+            r.transaction_id or "",
         ])
     buf.seek(0)
     return buf
