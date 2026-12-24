@@ -125,6 +125,26 @@ docker exec -i shared-postgres psql -U finance_db_user -d finance_db \
   discretionary), and a starter "Subscriptions" category.
 - `002_receipts_inflation.sql` — receipt scanning and the Inflation page:
   `receipts`, `receipt_items`, `products` and `cpi_reference` tables.
+- `003_goals.sql` — Goals page: `savings_goals` and `goal_entries` tables.
+
+## Budget, goals and pots
+
+- **Savings Plan** tracks a monthly cap on any expense category.
+- **Subscriptions** also suits fixed and yearly bills (rent, EMI, premiums):
+  "Mark paid" logs the expense and moves the due date on.
+- **Goals** holds money set aside: a goal (emergency fund) or a pot that
+  fills up for a yearly bill. Moving money in or out is a transfer, so it
+  never counts as spending. When a pot's bill is paid, take the money out of
+  the pot and log the payment once, on Subscriptions.
+- **Investments** is where SIP, PPF and similar contributions go. Don't also
+  enter them as expenses.
+- **Load a whole budget** from JSON (copy `budget.example.json` to
+  `budget.json`, which git ignores). Without `--apply` it only previews:
+
+  ```bash
+  docker compose exec -T app python scripts/import_budget.py \
+    --email you@example.com --apply < budget.json
+  ```
 
 ## Receipt scanning and inflation tracking
 

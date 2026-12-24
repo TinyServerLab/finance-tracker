@@ -1,0 +1,15 @@
+# Secrets and personal data: this repository is public.
+.env
+.env.*
+!.env.example
+backups/
+*.sql.gz
+budget*.json
+!budget.example.json
+
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

@@ -178,6 +178,37 @@ class SpendingCap(Base):
     category = relationship("Category")
 
 
+class SavingsGoal(Base):
+    """Money set aside: a goal (emergency fund) or a pot that fills up for a
+    yearly bill (insurance premium). Household-wide."""
+    __tablename__ = "savings_goals"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(150), nullable=False)  # unique on lower(name)
+    kind = Column(String(4), nullable=False, default="goal")  # goal | pot
+    target_amount = Column(Numeric(14, 2), nullable=False)
+    monthly_amount = Column(Numeric(14, 2), nullable=False, default=0)
+    starts_on = Column(Date, nullable=True)
+    due_date = Column(Date, nullable=True)
+    note = Column(Text, nullable=False, default="")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+    entries = relationship("GoalEntry", cascade="all, delete-orphan", passive_deletes=True)
+
+
+class GoalEntry(Base):
+    """Money moved into (+) or out of (-) a goal. A transfer, not spending."""
+    __tablename__ = "goal_entries"
+
+    id = Column(Integer, primary_key=True)
+    goal_id = Column(Integer, ForeignKey("savings_goals.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    amount = Column(Numeric(14, 2), nullable=False)
+    entry_date = Column(Date, nullable=False)
+    note = Column(Text, nullable=False, default="")
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+
+
 class Product(Base):
     """A distinct thing bought ("Amul Taaza Toned Milk"), so prices from
     different receipts and stores line up. Household-wide."""

@@ -1,0 +1,15 @@
+{
+  "source": "Primary Bank Account",
+  "caps": [
+    {"category": "Groceries", "monthly_limit": 8000},
+    {"category": "Dining Out", "monthly_limit": 2000, "essential": false}
+  ],
+  "bills": [
+    {"name": "House rent", "amount": 15000, "category": "Rent", "usage": "essential"},
+    {"name": "Domain", "amount": 1200, "billing_cycle": "yearly", "category": "Subscriptions", "next_due_date": "2027-06-01"}
+  ],
+  "goals": [
+    {"name": "Emergency fund", "target_amount": 200000, "monthly_amount": 10000, "already_saved": 20000},
+    {"name": "Insurance premium", "kind": "pot", "target_amount": 24000, "monthly_amount": 2000, "due_date": "2027-12-01"}
+  ]
+}

@@ -10,6 +10,8 @@ export default function SavingsPlan() {
   const [cutPct, setCutPct] = useState(20);
   const [plan, setPlan] = useState(null);
   const [capDrafts, setCapDrafts] = useState({});
+  const [categories, setCategories] = useState([]);
+  const [newCap, setNewCap] = useState({ category_id: "", monthly_limit: "" });
   const [error, setError] = useState("");
 
   async function load() {
@@ -18,6 +20,12 @@ export default function SavingsPlan() {
     setCapDrafts({});
   }
   useEffect(() => { load().catch((e) => setError(e.message)); }, [months, cutPct]);
+
+  useEffect(() => {
+    api.get("/categories")
+      .then((all) => setCategories(all.filter((c) => c.type === "expense")))
+      .catch((e) => setError(e.message));
+  }, []);
 
   async function run(fn) {
     setError("");
@@ -38,6 +46,13 @@ export default function SavingsPlan() {
     run(() => api.put(`/savings/caps/${c.category_id}`, { monthly_limit: value }));
   };
   const removeCap = (c) => run(() => api.del(`/savings/caps/${c.category_id}`));
+  const addCap = (e) => {
+    e.preventDefault();
+    run(async () => {
+      await api.put(`/savings/caps/${newCap.category_id}`, { monthly_limit: Number(newCap.monthly_limit) });
+      setNewCap({ category_id: "", monthly_limit: "" });
+    });
+  };
   const cancelSub = (s) => run(() => api.patch(`/subscriptions/${s.subscription_id}`, { status: "cancelled" }));
 
   const discretionary = plan?.categories.filter((c) => !c.essential) || [];
@@ -170,8 +185,19 @@ export default function SavingsPlan() {
             )}
           </Section>
 
-          {capped.length > 0 && (
-            <Section title="This month vs. your caps" subtitle="Spending so far this month in each capped category.">
+          <Section title="This month vs. your caps" subtitle="Spending so far this month in each capped category. Any expense category can have a cap.">
+              <form onSubmit={addCap} className="flex flex-wrap items-center gap-2 mb-4 text-sm">
+                <select required aria-label="Category" value={newCap.category_id}
+                  onChange={(e) => setNewCap({ ...newCap, category_id: e.target.value })}
+                  className="border border-slate-300 rounded px-2 py-1">
+                  <option value="">Category…</option>
+                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+                <input required type="number" min="0.01" step="0.01" placeholder="Monthly cap" aria-label="Monthly cap"
+                  value={newCap.monthly_limit} onChange={(e) => setNewCap({ ...newCap, monthly_limit: e.target.value })}
+                  className="w-32 border border-slate-300 rounded px-2 py-1" />
+                <button type="submit" className="bg-slate-900 text-white rounded px-3 py-1">Set cap</button>
+              </form>
               <div className="space-y-3">
                 {capped.map((c) => {
                   const used = Number(c.this_month) / Number(c.cap);
@@ -183,6 +209,7 @@ export default function SavingsPlan() {
                         <span className={used > 1 ? "text-rose-600 font-medium" : "text-slate-500"}>
                           {fmt(c.this_month)} / {fmt(c.cap)}
                           {used > 1 && ` · over by ${fmt(Number(c.this_month) - Number(c.cap))}`}
+                          <button onClick={() => removeCap(c)} aria-label={`Remove cap for ${c.category_name}`} className="ml-3 text-xs text-rose-500 hover:text-rose-700">Remove</button>
                         </span>
                       </div>
                       <div className="h-2 bg-slate-100 rounded">
@@ -192,8 +219,7 @@ export default function SavingsPlan() {
                   );
                 })}
               </div>
-            </Section>
-          )}
+          </Section>
 
           {essentials.length > 0 && (
             <Section title="Essentials (not targeted)" subtitle="Shown for context. Change what counts as essential on the Categories page.">

@@ -11,6 +11,7 @@ import Reports from "./pages/Reports.jsx";
 import Investments from "./pages/Investments.jsx";
 import Subscriptions from "./pages/Subscriptions.jsx";
 import SavingsPlan from "./pages/SavingsPlan.jsx";
+import Goals from "./pages/Goals.jsx";
 import Receipts from "./pages/Receipts.jsx";
 import ReceiptReview from "./pages/ReceiptReview.jsx";
 import Inflation from "./pages/Inflation.jsx";
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="investments" element={<Investments />} />
         <Route path="subscriptions" element={<Subscriptions />} />
         <Route path="savings" element={<SavingsPlan />} />
+        <Route path="goals" element={<Goals />} />
         <Route path="receipts" element={<Receipts />} />
         <Route path="receipts/:id" element={<ReceiptReview />} />
         <Route path="inflation" element={<Inflation />} />

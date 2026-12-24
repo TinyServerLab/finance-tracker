@@ -9,6 +9,7 @@ const links = [
   { to: "/inflation", label: "Inflation" },
   { to: "/subscriptions", label: "Subscriptions" },
   { to: "/savings", label: "Savings Plan" },
+  { to: "/goals", label: "Goals" },
   { to: "/categories", label: "Categories" },
   { to: "/sources", label: "Payment Sources" },
   { to: "/investments", label: "Investments" },

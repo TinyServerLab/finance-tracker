@@ -278,6 +278,48 @@ class SavingsPlan(BaseModel):
     next_year_monthly_expense: Optional[Decimal] = None
 
 
+# ---- Goals and pots ----
+class GoalCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=150)
+    kind: Literal["goal", "pot"] = "goal"
+    target_amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
+    monthly_amount: Decimal = Field(default=Decimal("0"), ge=0, max_digits=14, decimal_places=2)
+    starts_on: Optional[date] = None
+    due_date: Optional[date] = None
+    note: str = ""
+
+
+class GoalUpdate(BaseModel):
+    # Left out = unchanged. Only the two dates may be cleared with null.
+    name: str = Field(default="", min_length=1, max_length=150)
+    kind: Literal["goal", "pot"] = "goal"
+    target_amount: Decimal = Field(default=Decimal("1"), gt=0, max_digits=14, decimal_places=2)
+    monthly_amount: Decimal = Field(default=Decimal("0"), ge=0, max_digits=14, decimal_places=2)
+    starts_on: Optional[date] = None
+    due_date: Optional[date] = None
+    note: str = ""
+
+
+class GoalEntryIn(BaseModel):
+    amount: Decimal = Field(max_digits=14, decimal_places=2)
+    entry_date: date
+    note: str = ""
+
+    @model_validator(mode="after")
+    def _not_zero(self):
+        if self.amount == 0:
+            raise ValueError("Amount can't be 0")
+        return self
+
+
+class GoalOut(GoalCreate):
+    id: int
+    saved: Decimal
+    remaining: Decimal
+    finish_month: Optional[date]
+    needed_per_month: Optional[Decimal]
+
+
 # ---- Receipts (OCR) ----
 TaxSection = Literal["80C", "80D", "80G", "HRA"]
 BaseUnit = Literal["g", "ml", "pc"]
